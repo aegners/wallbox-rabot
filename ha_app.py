@@ -47,7 +47,8 @@ def main():
     controller = HomeAssistant.from_supervisor(os.environ.get("SUPERVISOR_TOKEN"), prices, mode)
     if enabled:
         # A previous plan must never issue a stop against a different entity.
-        run(controller, schedule, DATA / f"state-{mode}.json")
+        # Older app releases already scoped the file to this Supervisor and entity.
+        run(controller, schedule, DATA / f"state-{mode}.json", allow_legacy_active=True)
     else:
         preview(controller, schedule)
 

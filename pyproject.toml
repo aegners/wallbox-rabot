@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "wallbox-rabot"
-version = "0.1.0"
+version = "0.1.1"
 description = "Preisbasierte Ladefenster mit einem SENEC/Rabot-Beispiel für Home Assistant"
 readme = "README.md"
 license = "MIT"

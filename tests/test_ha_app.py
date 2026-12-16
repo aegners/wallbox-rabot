@@ -34,6 +34,7 @@ class HomeAssistantAppTests(unittest.TestCase):
                     self.assertEqual(scheduler.call_count, int(enabled))
                     if enabled:
                         self.assertEqual(scheduler.call_args.args[2], root / "state-select.demo_wallbox.json")
+                        self.assertTrue(scheduler.call_args.kwargs["allow_legacy_active"])
 
     def test_internal_proxy_and_authentication(self):
         ha = HomeAssistant.from_supervisor("synthetic", OPTIONS["rabot_entity"], OPTIONS["senec_entity"])

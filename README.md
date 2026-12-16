@@ -36,9 +36,13 @@ wallbox-rabot run --apply --url https://homeassistant.example \
   --state /pfad/zur/state.json
 ```
 
-Der Live-Beispielprozess fragt alle 30 Sekunden ab. Ein Start erfolgt nur im berechneten Fenster, bei beobachtetem `locked` und mit vollständiger Preisabdeckung des verbleibenden Nachtfensters. Eine eigene Ladung behält ihr Ende bei Preisproblemen. Der Prozess speichert die Absicht vor dem HA-Aufruf und gleicht sie anschließend mit dem gemeldeten Modus ab. Nach einem Neustart dieselbe Zustandsdatei verwenden. Das Beispiel aktualisiert seine Zustandsdatei atomar und erlaubt pro Datei eine laufende Instanz.
+Die CLI verwendet HTTPS mit Zertifikatsprüfung. HTTP ist für numerische Loopback-Adressen auf demselben Rechner zulässig, etwa `http://127.0.0.1:8123`. Die Home-Assistant-OS-App nutzt den internen Supervisor-Zugang.
 
-Ein Wechsel des beobachteten Modus außerhalb eines erwarteten Wechsels gilt als manueller Eingriff und pausiert bis zum nächsten Planungsabend. Eine Bestätigung von `fast` heißt, dass die Wallbox freigegeben ist. Ob das Auto Strom zieht, lässt sich an einem Leistungssensor prüfen. Wenn Home Assistant länger unerreichbar ist oder der Prozess beendet wird, kann er den Stopp erst bei wiederhergestellter Verbindung oder nach dem Neustart nachholen. Bei einer manuellen Übernahme den Modus direkt in Home Assistant kontrollieren.
+Der Live-Beispielprozess fragt alle 30 Sekunden ab. Ein Start erfolgt nur im berechneten Fenster, bei beobachtetem `locked` und mit vollständiger Preisabdeckung des verbleibenden Nachtfensters. Bei einem eigenen Ladefenster fordert der Planer den Stopp zum geplanten Ende auch bei fehlendem Preis oder Modus an. Er wiederholt unbestätigte Stopps frühestens nach 60 Sekunden. Nach einem erfolgreichen HA-Aufruf und der anschließenden Rückmeldung `locked` überwacht er den Modus weitere zehn Minuten. Wechselt er in dieser Zeit auf `fast`, fordert er erneut einen Stopp an.
+
+Die Zustandsdatei ist an die Home-Assistant-Adresse und die Modusentität gebunden. Nach einem Neustart dieselbe Datei für dieselbe Wallbox weiterverwenden. Vor dem Wechsel von Adresse oder Wallbox das laufende Fenster beenden und für das neue Ziel eine eigene Datei wählen. Erkennt die CLI in einer alten Zustandsdatei ein aktives Fenster ohne Zielzuordnung, zuerst den Modus der bisherigen Wallbox prüfen und sie sperren, danach mit einer neuen Datei starten.
+
+Ein manueller Moduswechsel pausiert die Automatik normalerweise bis zum nächsten Planungsabend. Für eine manuelle Freigabe während der zehnminütigen Beobachtung zuerst den Planer anhalten. Der Modus `fast` zeigt die Freigabe an. Ob das Auto Strom zieht, lässt sich an einem Leistungssensor prüfen. Wenn Home Assistant länger unerreichbar ist oder der Prozess beendet wird, kann er den Stopp erst bei wiederhergestellter Verbindung oder nach dem Neustart nachholen.
 
 ## Bibliothek einbinden
 

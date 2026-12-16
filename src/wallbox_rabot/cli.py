@@ -54,11 +54,11 @@ def demo(schedule):
     scheduler.tick(datetime.fromtimestamp(plan.window.end, now.tzinfo), tariffs, ALLOWED, send)
 
 
-def save_state(path, state):
+def save_state(path, target, state):
     fd, scratch = tempfile.mkstemp(prefix=".state-", suffix=".json", dir=path.parent)
     try:
         with os.fdopen(fd, "w") as stream:
-            json.dump(asdict(state), stream)
+            json.dump({"version": 1, "target": target, "state": asdict(state)}, stream)
             stream.flush()
             os.fsync(stream.fileno())
         os.replace(scratch, path)
@@ -66,7 +66,28 @@ def save_state(path, state):
         Path(scratch).unlink(missing_ok=True)
 
 
-def run(controller, schedule, path):
+def load_state(path, target, *, allow_legacy_active=False):
+    if not path.exists():
+        return State()
+    saved = json.loads(path.read_text())
+    keys = asdict(State()).keys()
+    if isinstance(saved, dict) and saved.keys() == keys - {"stop_accepted", "watch_until"}:
+        state = State(**saved)
+        if state.owned_until is not None and not allow_legacy_active:
+            raise RuntimeError("Die alte Zustandsdatei enthält ein aktives Ladefenster ohne Wallbox-Zuordnung. "
+                               "Wallbox prüfen und sperren, dann eine neue Zustandsdatei wählen.")
+        save_state(path, target, state)
+        return state
+    if (not isinstance(saved, dict) or saved.keys() != {"version", "target", "state"}
+            or type(saved["version"]) is not int or saved["version"] != 1
+            or not isinstance(saved["state"], dict) or saved["state"].keys() != keys):
+        raise RuntimeError("Die gespeicherte Ladeplanung ist unvollständig oder ungültig.")
+    if saved["target"] != target:
+        raise RuntimeError("Die Zustandsdatei gehört zu einer anderen Home-Assistant-Adresse oder Wallbox.")
+    return State(**saved["state"])
+
+
+def run(controller, schedule, path, *, allow_legacy_active=False):
     try:
         import fcntl
     except ImportError:
@@ -80,26 +101,24 @@ def run(controller, schedule, path):
             fcntl.flock(lockfile, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except BlockingIOError:
             raise RuntimeError("Für diese Zustandsdatei läuft bereits eine Instanz.") from None
-        state = State()
-        if path.exists():
-            saved = json.loads(path.read_text())
-            if not isinstance(saved, dict) or saved.keys() != asdict(state).keys():
-                raise RuntimeError("Die gespeicherte Ladeplanung ist unvollständig.")
-            state = State(**saved)
-        scheduler = Scheduler(state, lambda value: save_state(path, value), schedule)
+        target = {"url": controller.url, "entity_id": controller.mode_entity}
+        state = load_state(path, target, allow_legacy_active=allow_legacy_active)
+        scheduler = Scheduler(state, lambda value: save_state(path, target, value), schedule)
         zone = ZoneInfo(schedule.timezone)
         last_status = None
         while True:
             try:
-                # A price outage must not delay the end of an owned charge.
-                if scheduler.state.owned_until is None:
+                try:
+                    observed = controller.observed()
+                except RuntimeError:
+                    observed = None
+                prices = ()
+                if (observed == STOPPED and scheduler.state.owned_until is None
+                        and datetime.now(zone).timestamp() >= scheduler.state.watch_until):
                     try:
                         prices = controller.tariffs()
                     except (ValueError, RuntimeError):
-                        prices = ()
-                else:
-                    prices = ()
-                observed = controller.observed()
+                        pass
                 message = scheduler.tick(datetime.now(zone), prices, observed, controller.send)
             except RuntimeError as error:
                 message = str(error)

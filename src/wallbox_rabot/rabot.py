@@ -9,8 +9,8 @@ from .planner import Tariff
 
 def parse_state(state: Mapping) -> Tuple[Tariff, ...]:
     """Convert the entity's EUR/kWh intervals into cents per kWh."""
-    attributes = state.get("attributes", {})
-    if not isinstance(attributes, dict) or attributes.get("unit_of_measurement") not in {"EUR/kWh", "€/kWh"}:
+    attributes = state.get("attributes") if isinstance(state, Mapping) else None
+    if not isinstance(attributes, dict) or attributes.get("unit_of_measurement") not in ("EUR/kWh", "€/kWh"):
         raise ValueError("Rabot-Preiseinheit nicht bestätigt.")
     try:
         current = float(state["state"])

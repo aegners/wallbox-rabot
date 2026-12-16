@@ -1,5 +1,5 @@
 name: Wallbox-Rabot
-version: "0.1.0"
+version: "0.1.1"
 slug: wallbox_rabot
 description: Rabot-Nachtladefenster für eine SENEC-Wallbox
 url: https://github.com/aegners/wallbox-rabot

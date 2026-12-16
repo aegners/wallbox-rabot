@@ -11,6 +11,7 @@ ALLOWED = "allowed"
 OTHER = "other"
 MODES = {STOPPED, ALLOWED, OTHER}
 STOP_RETRY_SECONDS = 60
+STOP_WATCH_SECONDS = 600
 
 
 @dataclass(frozen=True)
@@ -23,6 +24,8 @@ class State:
     observed: Optional[str] = None
     pending: Optional[str] = None
     retry_at: int = 0
+    stop_accepted: bool = False
+    watch_until: int = 0
 
     def __post_init__(self):
         if self.observed is not None and self.observed not in MODES:
@@ -31,10 +34,14 @@ class State:
             raise ValueError("Unbekannter Wallbox-Befehl.")
         if self.pending and self.owned_until is None:
             raise ValueError("Ende des laufenden Ladefensters fehlt.")
-        for value in (self.owned_until, self.attempted_night, self.paused_until, self.retry_at):
+        if type(self.stop_accepted) is not bool or (self.stop_accepted and self.pending != "stop"):
+            raise ValueError("Ungültige Stoppbestätigung im Ladezustand.")
+        if self.watch_until and self.owned_until is not None:
+            raise ValueError("Stoppnachlauf und laufendes Ladefenster überschneiden sich.")
+        for value in (self.owned_until, self.attempted_night, self.paused_until, self.retry_at, self.watch_until):
             if value is not None and (type(value) is not int or value < 0):
                 raise ValueError("Ungültiger Zeitstempel im Ladezustand.")
-        if self.paused_until is None or self.retry_at is None:
+        if self.paused_until is None or self.retry_at is None or self.watch_until is None:
             raise ValueError("Zeitpunkt im Ladezustand fehlt.")
 
 
@@ -63,21 +70,41 @@ class Scheduler:
         if now.timestamp() >= opening:
             opening, _ = self.schedule.bounds(datetime.fromtimestamp(closing, now.tzinfo))
         self._update(paused_until=opening, observed=observed, owned_until=None,
-                     pending=None, retry_at=0)
+                     pending=None, retry_at=0, stop_accepted=False, watch_until=0)
+
+    def _stop(self, stamp, observed, send):
+        if self.state.stop_accepted and observed == STOPPED:
+            self._update(observed=STOPPED, owned_until=None, pending=None, retry_at=0,
+                         stop_accepted=False, watch_until=stamp + STOP_WATCH_SECONDS)
+            return "Stopp bestätigt."
+        if stamp < self.state.retry_at:
+            return "Warte auf Bestätigung des Stopps."
+        self._update(pending="stop", retry_at=stamp + STOP_RETRY_SECONDS, stop_accepted=False)
+        send("stop")
+        self._update(stop_accepted=True)
+        return "Stopp angefordert."
 
     def tick(self, now: datetime, tariffs: Sequence[Tariff], observed: Optional[str],
              send: Callable[[str], None]) -> str:
         opening, _ = self.schedule.bounds(now)
         stamp = int(now.timestamp())
         state = self.state
+        if state.watch_until > stamp:
+            if observed == ALLOWED:
+                # The earlier start may have reached the wallbox after the stop.
+                self._update(owned_until=stamp, watch_until=0)
+                return self._stop(stamp, observed, send)
+            if observed != OTHER:
+                return "Stopp bestätigt. Wallbox wird weiter beobachtet."
+        if state.watch_until:
+            self._update(watch_until=0)
+
+        if state.owned_until is not None and stamp >= state.owned_until and observed != OTHER:
+            return self._stop(stamp, observed, send)
         if observed not in MODES:
             return "Wallboxzustand fehlt."
 
-        expected = {"start": ALLOWED, "stop": STOPPED}.get(state.pending)
-        if state.pending and observed == expected:
-            if state.pending == "stop":
-                self._update(observed=observed, owned_until=None, pending=None, retry_at=0)
-                return "Stopp bestätigt."
+        if state.pending == "start" and observed == ALLOWED:
             self._update(observed=observed, pending=None)
         elif state.observed is not None and observed != state.observed:
             self.pause(now, observed)
@@ -86,12 +113,6 @@ class Scheduler:
             self._update(observed=observed)
 
         state = self.state
-        if state.owned_until is not None and stamp >= state.owned_until:
-            if stamp >= state.retry_at:
-                self._update(pending="stop", retry_at=stamp + STOP_RETRY_SECONDS)
-                send("stop")
-                return "Stopp angefordert."
-            return "Warte auf Bestätigung des Stopps."
         if state.owned_until is not None:
             return "Ladefenster aktiv oder Start ausstehend."
         if stamp < state.paused_until:

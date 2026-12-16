@@ -1,5 +1,11 @@
 # Änderungsprotokoll
 
+## 0.1.1
+
+- CLI-Verbindungen zu Home Assistant im Netzwerk verwenden HTTPS.
+- Der Planer versucht fällige Stopps auch bei fehlendem Wallbox-Status und überwacht verspätete Freigaben.
+- Persistierte Ladefenster sind an die Home-Assistant-Adresse und Wallbox gebunden.
+
 ## 0.1.0
 
 - Nachtladeplanung mit Rabot-Viertelstundenpreisen.

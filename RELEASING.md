@@ -1,19 +1,13 @@
 # Release veröffentlichen
 
-Die Versionsnummer in `pyproject.toml` und `config.yaml` gleich halten. Tests und Demo ausführen, Git-Tag `v<version>` und GitHub-Release veröffentlichen.
+Die Versionsnummer in `pyproject.toml` und `config.yaml` gleich halten und `CHANGELOG.md` aktualisieren.
 
-## PyPI
+Vom sauberen Release-Commit aus prüfen und bauen.
 
-Beim ersten Release einen [Pending Publisher](https://pypi.org/manage/account/publishing/) auf PyPI einrichten.
+~~~sh
+PYTHONPATH=src python3 -m unittest discover -s tests -v
+PYTHONPATH=src python3 -m wallbox_rabot.cli demo
+python3 -m build
+~~~
 
-| Feld | Wert |
-| --- | --- |
-| PyPI project name | `wallbox-rabot` |
-| Owner | `aegners` |
-| Repository name | `wallbox-rabot` |
-| Workflow name | `publish-pypi.yml` |
-| Environment name | `pypi` |
-
-Danach unter **GitHub → Actions → Publish to PyPI → Run workflow** den veröffentlichten Tag auswählen oder eintragen. Der Workflow baut und prüft das Paket, bevor der getrennte Publish-Job per Trusted Publishing hochlädt. GitHub-Secrets mit dauerhaftem PyPI-Token werden dafür nicht benötigt.
-
-Für einen manuellen Upload lassen sich Wheel und Quelldistribution mit `python3 -m build` erzeugen und mit `python3 -m twine check --strict dist/*` prüfen. Einen berechtigten PyPI-Token ausschließlich in der lokalen Twine-Passwortabfrage eingeben.
+Den geprüften Commit mit `v<version>` taggen und Wheel und Quelldistribution an das GitHub-Release anhängen. Der Home-Assistant-App-Store bezieht die App aus demselben GitHub-Repository.

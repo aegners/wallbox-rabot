@@ -7,4 +7,6 @@
 
 Der Ladeplaner nutzt die Core-API über den Supervisor. Zur Authentifizierung stellt Home Assistant den internen App-Token bereit. Im App-Dialog werden nur Entity-IDs und Einstellungen für das Ladefenster gespeichert.
 
-Ein laufendes Fenster endet durch einen SENEC-Stoppbefehl. Beim Stoppen oder Deaktivieren der App mitten im Fenster die Wallbox direkt in Home Assistant prüfen und bei Bedarf auf `locked` stellen. Ein Netzausfall kann einen Stopp verzögern. Mit derselben SENEC-Konfiguration holt die gestartete Automatik den Stopp nach. Die Ladeleistung lässt sich am Gerät unabhängig vom gemeldeten Modus beobachten.
+Ein laufendes Fenster endet durch einen SENEC-Stoppbefehl. Bei fehlender Modusantwort versucht die App den fälligen Stopp weiter. Mit derselben SENEC-Konfiguration holt sie einen verzögerten Stopp nach. Nach der Bestätigung beobachtet sie die Wallbox zehn Minuten lang und sperrt sie erneut, wenn eine verspätete Freigabe erscheint. Für eine manuelle Freigabe in dieser Zeit zuerst die App anhalten.
+
+Die Zustandsdatei gehört zur konfigurierten Wallbox. Vor dem Wechsel der Modusentität ein laufendes Fenster beenden. Beim Stoppen oder Deaktivieren der App mitten im Fenster die Wallbox direkt in Home Assistant prüfen und bei Bedarf auf `locked` stellen. Die Ladeleistung lässt sich am Gerät beobachten.

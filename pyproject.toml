@@ -1,0 +1,17 @@
+[build-system]
+requires = ["setuptools>=61", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "wallbox-rabot"
+version = "0.1.0"
+description = "Preisbasierte Ladefenster mit einem SENEC/Rabot-Beispiel für Home Assistant"
+readme = "README.md"
+requires-python = ">=3.9"
+dependencies = ["tzdata>=2024.1; sys_platform == 'win32'"]
+
+[project.scripts]
+wallbox-rabot = "wallbox_rabot.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]

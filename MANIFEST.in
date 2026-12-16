@@ -1,0 +1,3 @@
+include README.md LICENSE CHANGELOG.md DOCS.md RELEASING.md
+include config.yaml repository.yaml Dockerfile .dockerignore ha_app.py
+recursive-include examples *.py

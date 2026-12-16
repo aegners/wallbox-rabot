@@ -48,13 +48,13 @@ Ein Wechsel des beobachteten Modus außerhalb eines erwarteten Wechsels gilt als
 python3 -m unittest discover -s tests -v
 ```
 
-## Eigenes GitHub-Repository
+## Home Assistant OS
 
-Ein leeres Repository in deinem GitHub-Account erstellen. Anschließend im lokalen Projektordner den eigenen Ziel-Link einsetzen.
+In **Einstellungen → Apps → App-Store → ⋮ → Repositories** das Repository
+`https://github.com/aegners/wallbox-rabot` hinzufügen und **Wallbox-Rabot** installieren.
+Die [App-Anleitung](DOCS.md) beschreibt Entitäten, Vorschau und Aktivierung.
+Der Supervisor baut die App direkt aus dem Repository.
 
-```sh
-git remote add origin https://github.com/DEIN-ACCOUNT/wallbox-rabot.git
-git push -u origin main
-```
+## Lizenz
 
-Vor einer Veröffentlichung eine passende Lizenz wählen und als `LICENSE` ergänzen. Das Repository enthält eigenen Planungscode und beschreibt die Einrichtung der separat installierten HA-Integrationen.
+[MIT](LICENSE). Die SENEC- und Rabot-Integrationen werden separat installiert.

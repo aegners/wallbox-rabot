@@ -32,11 +32,19 @@ class HomeAssistant:
         self.price_entity = price_entity
         self.mode_entity = mode_entity
         self.opener = build_opener(NoRedirect())
+        self.api_path = "/api/"
+
+    @classmethod
+    def from_supervisor(cls, token, price_entity, mode_entity):
+        """Use the Supervisor's Core proxy from a Home Assistant OS app."""
+        connection = cls("http://supervisor", token, price_entity, mode_entity)
+        connection.api_path = "/core/api/"
+        return connection
 
     def _request(self, path, body=None):
         data = json.dumps(body).encode() if body is not None else None
         headers = {"Authorization": f"Bearer {self.token}", "Content-Type": "application/json"}
-        request = Request(self.url + "/api/" + path, data=data, headers=headers)
+        request = Request(self.url + self.api_path + path, data=data, headers=headers)
         try:
             with self.opener.open(request, timeout=10) as response:
                 return json.load(response)

@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools>=61", "wheel"]
+requires = ["setuptools>=77", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -7,8 +7,14 @@ name = "wallbox-rabot"
 version = "0.1.0"
 description = "Preisbasierte Ladefenster mit einem SENEC/Rabot-Beispiel für Home Assistant"
 readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
 requires-python = ">=3.9"
 dependencies = ["tzdata>=2024.1; sys_platform == 'win32'"]
+
+[project.urls]
+Repository = "https://github.com/aegners/wallbox-rabot"
+Issues = "https://github.com/aegners/wallbox-rabot/issues"
 
 [project.scripts]
 wallbox-rabot = "wallbox_rabot.cli:main"
